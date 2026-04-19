@@ -61,6 +61,14 @@ tr:hover .del-btn{opacity:1}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
 @media(max-width:600px){table{font-size:12px}th,td{padding:6px 6px}.form-grid{flex-direction:column}.f-desc{min-width:auto}}
 </style>
+<meta name="theme-color" content="#1a3a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Almacen TN">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 </head>
 <body>
 <div class="header">
@@ -81,6 +89,8 @@ tr:hover .del-btn{opacity:1}
   </select>
   <select id="fil-marca"><option value="">Todas las marcas</option></select>
   <button class="btn" id="btn-new">+ Nueva pieza</button>
+  
+  <button class="btn btn-install" id="btn-install" style="display:none;background:#cc0000;border-color:#cc0000" onclick="installApp()">Instalar app</button>
   <a href="/api/exportar" class="btn btn-csv">Exportar Excel</a>
 </div>
 <div class="stats" id="stats">Cargando...</div>
@@ -229,5 +239,27 @@ function msg(txt,tipo){
 cargar();
 setInterval(async()=>{try{const r=await fetch('/api/piezas');const n=await r.json();if(n.length!==data.length){data=n;render();}}catch(e){}},30000);
 </script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('/sw.js').then(r=>{
+      console.log('SW registered');
+    }).catch(e=>console.log('SW error',e));
+  });
+}
+// Install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById('btn-install');
+  if(btn) btn.style.display = 'inline-flex';
+});
+window.addEventListener('appinstalled', () => {
+  const btn = document.getElementById('btn-install');
+  if(btn) btn.style.display = 'none';
+});
+</script>
+<script>function installApp(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;document.getElementById("btn-install").style.display="none";})}}</script>
 </body>
 </html>

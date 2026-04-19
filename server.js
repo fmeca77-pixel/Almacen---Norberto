@@ -4,7 +4,6 @@ const path = require('path');
 
 const PORT = process.env.PORT || 3000;
 const DB_FILE = path.join(__dirname, 'datos.json');
-const HTML_FILE = path.join(__dirname, 'index.html');
 
 if (!fs.existsSync(DB_FILE)) {
   fs.writeFileSync(DB_FILE, JSON.stringify([]), 'utf8');
@@ -16,18 +15,43 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png':  'image/png',
+  '.js':   'application/javascript',
+  '.css':  'text/css',
+};
+
+function serveFile(res, filePath, contentType) {
+  try {
+    const data = fs.readFileSync(filePath);
+    res.writeHead(200, { 'Content-Type': contentType, ...CORS });
+    res.end(data);
+  } catch(e) {
+    res.writeHead(404, CORS);
+    res.end('Not found');
+  }
+}
+
 const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
 
-  if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
-    try {
-      const html = fs.readFileSync(HTML_FILE, 'utf8');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...CORS });
-      res.end(html);
-    } catch(e) { res.writeHead(500, CORS); res.end('Error'); }
-    return;
+  // Static files
+  if (req.method === 'GET') {
+    if (req.url === '/' || req.url === '/index.html')
+      return serveFile(res, path.join(__dirname, 'index.html'), 'text/html; charset=utf-8');
+    if (req.url === '/manifest.json')
+      return serveFile(res, path.join(__dirname, 'manifest.json'), 'application/manifest+json');
+    if (req.url === '/sw.js')
+      return serveFile(res, path.join(__dirname, 'sw.js'), 'application/javascript');
+    if (req.url === '/icon-192.png')
+      return serveFile(res, path.join(__dirname, 'icon-192.png'), 'image/png');
+    if (req.url === '/icon-512.png')
+      return serveFile(res, path.join(__dirname, 'icon-512.png'), 'image/png');
   }
 
+  // API
   if (req.method === 'GET' && req.url === '/api/piezas') {
     try {
       const data = fs.readFileSync(DB_FILE, 'utf8');
@@ -76,7 +100,11 @@ const server = http.createServer((req, res) => {
       const filas = data.map(p =>
         `${p.id};"${p.referencia}";"${p.descripcion}";"${p.marca||''}";"${p.ubicacion}";${p.unidades};"${p.fecha_alta||''}"`
       ).join('\n');
-      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="almacen.csv"', ...CORS });
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="almacen.csv"',
+        ...CORS
+      });
       res.end(bom + cab + filas);
     } catch(e) { res.writeHead(500, CORS); res.end(''); }
     return;
